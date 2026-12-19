@@ -21,6 +21,10 @@ CHANGELOG
     - Pressing Space in `seq 20 | fzf --bind 'space:last+reload-sync(seq 10)+wait+preview(echo {})'` now previews `10`
 - Fixed a crash in `wait+page-up` with `--track --wrap` when the `result` event was bound
 - Fixed `--walker-skip` ignoring multi-component patterns such as `target/build` on MSYS2 and Git Bash (#4995) (@PohpeDJH)
+- Fixed `--listen` failing when a request arrived in more than one read, and waiting out the read timeout after a POST body that ends on CRLF
+    - A short read with no CRLF was taken as the end of the request while the headers were still being parsed, so `Content-Length` was still 0
+    - A body whose last bytes are CRLF was already complete, but the server read again and blocked until the client closed the connection
+    - An action longer than 64KB was rejected even though the body limit is 1MB, because the line scanner kept its default token limit
 - [fish] Fixed the default value of `nth` for CTRL-R (#4992)
 - [vim] Fixed `fzf#run` with a list source failing on Windows with Neovim 0.13 (#4988) (@DanSM-5)
 - [vim] Fixed two issues on Windows with Neovim 0.13
