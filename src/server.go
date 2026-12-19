@@ -168,20 +168,34 @@ func (server *httpServer) handleHttpRequest(conn net.Conn) string {
 		return answer(httpOk+jsonContentType, message)
 	}
 	conn.SetReadDeadline(time.Now().Add(httpReadTimeout))
+	section := 0
 	scanner := bufio.NewScanner(conn)
+	// A body is one token when it has no CRLF. The default 64KB token limit
+	// is below the 1MB content limit, so a long action was reported incomplete.
+	scanner.Buffer(make([]byte, 4096), maxContentLength)
 	scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
 		found := bytes.Index(data, []byte(crlf))
 		if found >= 0 {
 			token := data[:found+len(crlf)]
 			return len(token), token, nil
 		}
-		if atEOF || bodyBuilder.Len()+len(data) >= contentLength {
-			return 0, data, bufio.ErrFinalToken
+		// Headers are delimited by CRLF. contentLength is still 0 while they
+		// are read, so a short read must not be treated as the end of the
+		// request. The body is different: it is Content-Length bytes and does
+		// not have to end with CRLF.
+		if section == 2 && contentLength > bodyBuilder.Len() && bodyBuilder.Len()+len(data) >= contentLength {
+			need := contentLength - bodyBuilder.Len()
+			return need, data[:need], bufio.ErrFinalToken
+		}
+		if atEOF {
+			if len(data) == 0 {
+				return 0, nil, nil
+			}
+			return len(data), data, nil
 		}
 		return 0, nil, nil
 	})
 
-	section := 0
 	var getMatch []string
 Loop:
 	for scanner.Scan() {
@@ -219,6 +233,12 @@ Loop:
 			}
 		case 2: // Request body
 			bodyBuilder.WriteString(text)
+			// A body that ends on CRLF is consumed as a normal token, before
+			// the length check above can stop the scan. Do not read again:
+			// the client may keep the connection open.
+			if bodyBuilder.Len() >= contentLength {
+				break Loop
+			}
 		}
 	}
 
