@@ -48,7 +48,7 @@ func RangesToString(ranges []Range) string {
 				s += strconv.Itoa(r.begin)
 			}
 
-			if r.begin != -1 {
+			if r.begin != -1 || r.end != rangeEllipsis {
 				s += ".."
 				if r.end != rangeEllipsis {
 					s += strconv.Itoa(r.end)
