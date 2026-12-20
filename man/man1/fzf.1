@@ -1388,6 +1388,8 @@ The default value is the current working directory.
 .B "\-\-walker\-skip=DIRS"
 Comma-separated list of directory names to skip during the directory walk.
 The default value is \fB.git,node_modules\fR.
+Each pattern is cleaned first, so \fB./target/build/\fR, \fBtarget//build\fR,
+and a space after the comma match the same directories as \fBtarget/build\fR.
 
 .SS HISTORY
 .TP

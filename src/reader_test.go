@@ -111,6 +111,50 @@ func TestReadFilesSkipMultiComponentOnMSYS(t *testing.T) {
 	}
 }
 
+func TestReadFilesSkipNormalizedPatterns(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"target/build", "target/keep", "build", "other/target/build", "nontarget/build", "bazfoo/bar"} {
+		path := filepath.Join(root, dir)
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "file.txt"), nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []string{
+		filepath.Join(root, "bazfoo", "bar", "file.txt"),
+		filepath.Join(root, "build", "file.txt"),
+		filepath.Join(root, "nontarget", "build", "file.txt"),
+		filepath.Join(root, "target", "keep", "file.txt"),
+	}
+	// These spellings all mean the same directory as "target/build".
+	// "bazfoo/bar" must stay: the slash in the pattern is a separator,
+	// not a suffix of a longer name.
+	for _, ignore := range []string{
+		"./target/build",
+		"target/build/",
+		"target//build",
+		" target/build ",
+		"./target/./build/.",
+	} {
+		if files := walkFiles(t, []string{ignore}, root); !slices.Equal(files, want) {
+			t.Errorf("ignore %q: files = %v, want %v", ignore, files, want)
+		}
+	}
+
+	// A single component, once cleaned, skips every directory of that name.
+	wantNamedBuild := []string{
+		filepath.Join(root, "bazfoo", "bar", "file.txt"),
+		filepath.Join(root, "target", "keep", "file.txt"),
+	}
+	for _, ignore := range []string{"./build", "build/", " build "} {
+		if files := walkFiles(t, []string{ignore}, root); !slices.Equal(files, wantNamedBuild) {
+			t.Errorf("ignore %q: files = %v, want %v", ignore, files, wantNamedBuild)
+		}
+	}
+}
+
 func TestReadFilesSymlinkAcrossRoots(t *testing.T) {
 	base := t.TempDir()
 	app := filepath.Join(base, "app")
