@@ -123,3 +123,32 @@ func TestTransformIndexOutOfBounds(t *testing.T) {
 	s, _ := splitNth("1")
 	Transform([]Token{}, s)
 }
+
+func TestRangesToString(t *testing.T) {
+	cases := []struct {
+		input string
+		want  string
+	}{
+		{"..", ".."},
+		{"1", "1"},
+		{"..2", "..2"},
+		{"2..", "2.."},
+		{"2..4", "2..4"},
+		{"-1", "-1"},
+		{"-1..", "-1"},
+		{"-2..-1", "-2.."},
+		{"-1..-2", "-1..-2"},
+		{"-3..-5", "-3..-5"},
+	}
+
+	for _, tc := range cases {
+		in := tc.input
+		r, ok := ParseRange(&in)
+		if !ok {
+			t.Fatalf("ParseRange(%q) failed", tc.input)
+		}
+		if got := RangesToString([]Range{r}); got != tc.want {
+			t.Errorf("RangesToString(ParseRange(%q)) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}
