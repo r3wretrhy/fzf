@@ -21,6 +21,9 @@ CHANGELOG
     - Pressing Space in `seq 20 | fzf --bind 'space:last+reload-sync(seq 10)+wait+preview(echo {})'` now previews `10`
 - Fixed a crash in `wait+page-up` with `--track --wrap` when the `result` event was bound
 - Fixed `--walker-skip` ignoring multi-component patterns such as `target/build` on MSYS2 and Git Bash (#4995) (@PohpeDJH)
+- Fixed `--walker-skip` missing a directory when the pattern has a leading `./`, a trailing slash, repeated separators, or spaces around the comma
+    - `./target/build/`, `target//build`, and ` target/build ` now skip the same directories as `target/build`
+    - `./build` and `build/` skip every directory named `build`, same as `build`
 - Fixed `{f}`, `{+f}`, and other file placeholders failing when the temporary file path contains spaces or shell metacharacters (#4980)
     - fzf now quotes the path automatically. If you already quote the placeholder, remove the surrounding quotes or use the `r` flag (e.g. `{+rf}`) to get the unquoted path.
 - [fish] Fixed the default value of `nth` for CTRL-R (#4992)

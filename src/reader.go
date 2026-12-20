@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -253,6 +254,30 @@ func isSymlinkToDir(path string, de os.DirEntry) bool {
 	return false
 }
 
+// normalizeWalkerIgnore cleans a --walker-skip pattern so spellings of the
+// same directory compare equal to the path the walker reports.
+// "./target/build/", "target//build", and " target/build " all become
+// "target/build". An empty result means the pattern matches nothing useful.
+func normalizeWalkerIgnore(ignore, sep string) string {
+	ignore = strings.TrimSpace(ignore)
+	if ignore == "" {
+		return ""
+	}
+	if sep == "/" {
+		// MSYS2 and Git Bash report '/', but a Windows path may still use '\'.
+		if os.PathSeparator != '/' {
+			ignore = strings.ReplaceAll(ignore, `\`, "/")
+		}
+		ignore = path.Clean(ignore)
+	} else {
+		ignore = filepath.Clean(ignore)
+	}
+	if ignore == "." || ignore == sep {
+		return ""
+	}
+	return ignore
+}
+
 func trimPath(path string) string {
 	bytes := stringBytes(path)
 
@@ -290,6 +315,10 @@ func (r *Reader) readFiles(roots []string, opts walkerOpts, ignores []string) bo
 		sep = "/"
 	}
 	for _, ignore := range ignores {
+		ignore = normalizeWalkerIgnore(ignore, sep)
+		if ignore == "" {
+			continue
+		}
 		if strings.Contains(ignore, sep) {
 			if strings.HasPrefix(ignore, sep) {
 				ignoresSuffix = append(ignoresSuffix, ignore)
