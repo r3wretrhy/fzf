@@ -85,6 +85,9 @@ func (d Delimiter) IsAwk() bool {
 
 // String returns the string representation of a Delimiter.
 func (d Delimiter) String() string {
+	if d.str == nil {
+		return fmt.Sprintf("Delimiter{regex: %v, str: <nil>}", d.regex)
+	}
 	return fmt.Sprintf("Delimiter{regex: %v, str: &%q}", d.regex, *d.str)
 }
 

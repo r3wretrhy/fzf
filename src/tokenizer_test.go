@@ -1,6 +1,7 @@
 package fzf
 
 import (
+	"regexp"
 	"testing"
 )
 
@@ -122,4 +123,22 @@ func TestTransform(t *testing.T) {
 func TestTransformIndexOutOfBounds(t *testing.T) {
 	s, _ := splitNth("1")
 	Transform([]Token{}, s)
+}
+
+func TestDelimiterString(t *testing.T) {
+	awk := Delimiter{}
+	if got, want := awk.String(), "Delimiter{regex: <nil>, str: <nil>}"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	re := Delimiter{regex: regexp.MustCompile("[,:]")}
+	if got, want := re.String(), "Delimiter{regex: [,:], str: <nil>}"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	s := ":"
+	strDelim := Delimiter{str: &s}
+	if got, want := strDelim.String(), "Delimiter{regex: <nil>, str: &\":\"}"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 }
